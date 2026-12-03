@@ -320,7 +320,7 @@ html:not(.lite) .controls{display:none}
 @media (orientation:portrait){
 :root{--p:calc(min(100vw,56.25vh)/1080);--u:calc(var(--p)*.5625)}
 @supports (height:100dvh){:root{--p:calc(min(100vw,56.25dvh)/1080);--u:calc(var(--p)*.5625)}}
-.grain{background-size:auto 100%!important;background-position:center!important;opacity:.7!important}
+.grain{background-size:100% auto!important;background-repeat:repeat-y!important;background-position:center top!important;opacity:.45!important}
 .scene-stage{width:min(100vw,56.25dvh)!important;height:min(100dvh,177.7778vw)!important}
 @supports not (height:100dvh){.scene-stage{width:min(100vw,56.25vh)!important;height:min(100vh,177.7778vw)!important}}
 .p16{top:calc(656*var(--p));bottom:auto;height:calc(607.5*var(--p))}
