@@ -265,7 +265,6 @@ html,body,.viewport{background:#fff;color:#000;font-family:"Noto Serif TC","Song
 
 /* ===== V15：粒子柔光材質 + 易讀性 ===== */
 .grain{position:absolute;inset:0;z-index:7;pointer-events:none;background:url(./grain.jpg) center/100% 100% no-repeat;mix-blend-mode:soft-light;opacity:.49}
-.lite .grain{display:none}
 /* 對話框：底層墊白，疊上 Figma 的半透明綠 → 白底上顏色不變，疊在深色角色上也看得清楚 */
 .dialogue{font-size:clamp(13px,1vw,20px);line-height:1.65;text-shadow:0 0 3px rgba(255,255,255,.7)}
 .narration{font-size:clamp(13px,1vw,20px);line-height:1.9;text-shadow:0 0 5px #fff,0 0 3px #fff,0 0 10px #fff}
@@ -321,6 +320,7 @@ html:not(.lite) .controls{display:none}
 @media (orientation:portrait){
 :root{--p:calc(min(100vw,56.25vh)/1080);--u:calc(var(--p)*.5625)}
 @supports (height:100dvh){:root{--p:calc(min(100vw,56.25dvh)/1080);--u:calc(var(--p)*.5625)}}
+.grain{background-size:auto 100%!important;background-position:center!important;opacity:.7!important}
 .scene-stage{width:min(100vw,56.25dvh)!important;height:min(100dvh,177.7778vw)!important}
 @supports not (height:100dvh){.scene-stage{width:min(100vw,56.25vh)!important;height:min(100vh,177.7778vw)!important}}
 .p16{top:calc(656*var(--p));bottom:auto;height:calc(607.5*var(--p))}
