@@ -312,6 +312,10 @@ html,body,.viewport{background:#fff;color:#000;font-family:"Noto Serif TC","Song
 .lite .hot.next+.hot-outline{animation:glowBlink 3.6s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.hot.next+.hot-outline{animation:none;opacity:1}}
 html:not(.lite) .controls{display:none}
+
+/* 對話框外框：沿用舊版的細邊框＋外圈細線＋左上紅色短線（用 inset 陰影與 outline，不佔版面、不影響換行） */
+.dialogue{box-shadow:inset 0 0 0 1px rgba(30,123,117,.9);outline:1px solid rgba(201,168,106,.55);outline-offset:calc(4*var(--u))}
+.dialogue:before{display:block;content:"";position:absolute;top:0;left:0;width:calc(22*var(--u));height:2px;background:var(--fr)}
 </style>
 </head>
 <body>
