@@ -395,6 +395,11 @@ function readRole(sceneEl,role){
   if(i===LAST&&!missing(i).length)scheduleTo6();
 }
 document.querySelectorAll('.hot').forEach(b=>b.addEventListener('click',()=>{
+  const sc=b.closest('.scene'),si=scenes.indexOf(sc),role=b.dataset.role;
+  if(si!==index)return;
+  if(seen[si]&&seen[si].has(role))return; // 已點過
+  const want=order[si]&&order[si].find(r=>!seen[si].has(r));
+  if(want&&role!==want){say(`請先點擊${NAME[want]}`);return} // 必須照順序點
   const fresh=!b.classList.contains('done');
   readRole(b.closest('.scene'),b.dataset.role);
   if(fresh){b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');b.addEventListener('animationend',()=>b.classList.remove('flash'),{once:true})}
