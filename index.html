@@ -303,14 +303,15 @@ html,body,.viewport{background:#fff;color:#000;font-family:"Noto Serif TC","Song
 .hot:hover{background:transparent}
 .hot:hover+.hot-outline,.hot:focus-visible+.hot-outline{opacity:.55}
 .hot.done:hover+.hot-outline{opacity:0}
-.hot.next+.hot-outline{animation:glowBlink 1.4s ease-in-out infinite}
+.hot.next+.hot-outline{animation:glowBlink 3.6s ease-in-out infinite}
 .hot.next+.hot-outline path{stroke:#e8262a;stroke-width:3}
 @keyframes glowBlink{0%,100%{opacity:.3;filter:drop-shadow(0 0 2px rgba(232,38,42,.5))}50%{opacity:1;filter:drop-shadow(0 0 12px rgba(255,70,70,.95)) drop-shadow(0 0 4px rgba(255,150,120,.9))}}
 .hot.flash{animation:tintFlash 1.1s ease-out forwards}
 @keyframes tintFlash{0%{background:rgba(232,38,42,.55)}35%{background:rgba(232,38,42,.4)}100%{background:rgba(232,38,42,0)}}
 .lite .hot:not(.next)+.hot-outline{opacity:0;animation:none}
-.lite .hot.next+.hot-outline{animation:glowBlink 1.4s ease-in-out infinite}
+.lite .hot.next+.hot-outline{animation:glowBlink 3.6s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.hot.next+.hot-outline{animation:none;opacity:1}}
+html:not(.lite) .controls{display:none}
 </style>
 </head>
 <body>
