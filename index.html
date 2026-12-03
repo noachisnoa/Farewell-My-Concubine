@@ -450,8 +450,8 @@ function render(){
 }
 function blocked(){
   const m=missing(index);
-  if(m.length){say(`請先點擊查看本幕角色（${seen[index].size}/${required[index].length}），還差：${m.map(p=>NAME[p]).join('、')}`);return true}
-  if(index===LAST){if(!phase6)say('即將進入第六幕…');else if(!transitioning&&cutState==='idle')say('請點擊虞姬頸部的發光處。');return true}
+  if(m.length){return true}
+  if(index===LAST)return true;
   return false;
 }
 function go(dir){
@@ -478,7 +478,7 @@ document.querySelectorAll('.hot').forEach(b=>b.addEventListener('click',()=>{
   if(si!==index)return;
   if(seen[si]&&seen[si].has(role))return; // 已點過
   const want=order[si]&&order[si].find(r=>!seen[si].has(r));
-  if(want&&role!==want){say(`請先點擊${NAME[want]}`);return} // 必須照順序點
+  if(want&&role!==want)return; // 必須照順序點
   const fresh=!b.classList.contains('done');
   readRole(b.closest('.scene'),b.dataset.role);
   if(fresh){b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');b.addEventListener('animationend',()=>b.classList.remove('flash'),{once:true})}
