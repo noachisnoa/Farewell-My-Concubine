@@ -421,13 +421,14 @@ svg[data-src*="第一幕_項羽"]{z-index:2}
 .scene[data-scene="5"] .ext[data-open="1"],.scene[data-scene="5"] .ext[data-open="3"]{top:calc(1395*var(--p))!important;height:calc(216*var(--p))!important;padding-top:calc(24*var(--p))!important}
 .scene[data-scene="5"] .ext[data-open="0"],.scene[data-scene="5"] .ext[data-open="1"]{left:calc(148*var(--p))!important}
 .scene[data-scene="5"] .ext[data-open="2"],.scene[data-scene="5"] .ext[data-open="3"]{left:calc(244*var(--p))!important}
-/* 文字區：避開 Figma 新位置的角色 */
-.scene[data-scene="4"] .narration{left:calc(103*var(--p))!important;top:calc(650*var(--p))!important;width:calc(400*var(--p))!important}
+/* 文字區：對話框依 Figma 位置（右緣、頂、高），旁白避開 */
+.scene[data-scene="4"] .narration{left:calc(103*var(--p))!important;top:calc(840*var(--p))!important;width:calc(400*var(--p))!important}
 .scene[data-scene="5"] .narration{left:calc(240*var(--p))!important;top:calc(330*var(--p))!important;width:calc(420*var(--p))!important}
-.scene[data-scene="4"] .dialogue[data-pos="4y"]{right:calc(555*var(--p))!important;top:calc(100*var(--p))!important;height:calc(520*var(--p))!important}
-.scene[data-scene="4"] .dialogue[data-pos="4x"]{right:calc(140*var(--p))!important;top:calc(100*var(--p))!important;height:calc(300*var(--p))!important}
-.scene[data-scene="5"] .dialogue[data-pos="5x"]{right:calc(230*var(--p))!important;top:calc(250*var(--p))!important;height:calc(340*var(--p))!important}
-.scene[data-scene="5"] .dialogue[data-pos="5y"]{right:calc(780*var(--p))!important;top:calc(1320*var(--p))!important;height:calc(480*var(--p))!important}
+.scene[data-scene="4"] .dialogue[data-pos="4y"]{right:calc(455*var(--p))!important;top:calc(178*var(--p))!important;height:calc(632*var(--p))!important}
+.scene[data-scene="4"] .dialogue[data-pos="4x"]{right:calc(48*var(--p))!important;top:calc(667*var(--p))!important;height:calc(518*var(--p))!important}
+.scene[data-scene="5"] .dialogue[data-pos="5x"]{right:calc(268*var(--p))!important;top:calc(261*var(--p))!important;height:calc(425*var(--p))!important}
+.scene[data-scene="5"] .dialogue[data-pos="5y"]{right:calc(848*var(--p))!important;top:calc(1336*var(--p))!important;height:calc(534*var(--p))!important}
+.scene[data-scene="5"].to6 .p16>.hot,.scene[data-scene="5"].to6 .p16>.hot-outline{pointer-events:none!important}
 }
 
 </style>
