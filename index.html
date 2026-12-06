@@ -548,6 +548,7 @@ function inkSpread(){
 function resetAct5(){
   const b=sc6.querySelector('.bleed');if(b)b.style.filter='';
   const dd=document.getElementById('inkDisp');if(dd)dd.setAttribute('scale','110');
+  ['5:yu','5:xiang'].forEach(k=>{const a=charAnims[k];if(a&&a.reset)a.reset()});
   sc6.classList.remove('to6','split','neck-ready','cut','line','credits');
   sc6.querySelectorAll('.dialogue.on').forEach(d=>d.classList.remove('on'));
   sc6.querySelectorAll('.hot.done,.hint.done').forEach(e=>e.classList.remove('done'));
@@ -558,8 +559,9 @@ function resetAct5(){
 document.getElementById('neckGuide').addEventListener('click',()=>{
   if(index!==LAST||!phase6||transitioning||cutState!=='idle')return;
   cutState='playing';sc6.classList.add('cut');inkSpread();update();
+  ['5:yu','5:xiang'].forEach(k=>{const a=charAnims[k];if(a&&a.finale)a.finale()});
   setTimeout(()=>sc6.classList.add('line'),900);
-  setTimeout(()=>{sc6.classList.add('credits');cutState='done';update()},3200);
+  setTimeout(()=>{sc6.classList.add('credits');cutState='done';['5:yu','5:xiang'].forEach(k=>{const a=charAnims[k];if(a&&a.restore)a.restore()});update()},3200);
 });
 
 /* ===== 滾輪：向上＝前進、向下＝返回（維持原設計） ===== */
@@ -1152,6 +1154,34 @@ function setupYu5(svg,opts){
     });
     lay.forEach((keys,e)=>e.setAttribute('transform',keys.map(x=>L[x]||'').join(' ')+' '+orig.get(e)));
   }
+  /* ===== 終幕：玩家點按頸部 → 堅定揮劍往頸部砍下（僅一次，停在終點姿態） ===== */
+  const fopts={spd:1,amp:1};
+  const cl=x=>x<0?0:x>1?1:x;
+  const FAC=.62;
+  function renderF(t,S){
+    const A=fopts.amp*(S==null?1:S);
+    const ww=t<.22?Math.sin(Math.PI*t/.22):0;                    // 蓄力：劍略往後拉
+    const ch=eout(cl((t-.22)/.17));                              // 砍下：快
+    const st=eio(cl((t-.39)/.7));                                // 稍回彈後定住
+    const val=ch*(1-(1-FAC)*st);
+    const ov=t>.22&&t<.6?Math.sin(Math.PI*cl((t-.22)/.38))*.12:0; // 力道：小幅過衝
+    const v=val+ov;
+    const L={};
+    const along=A*(40*ww-118*v);
+    L.sword=tr(along*.858-A*5*v,-along*.513+A*7*v)+' '+rot(A*(1.4*v-1.0*ww),[1700,400]);
+    L.armN=tr(A*11*v,A*15*v)+' '+rot(A*1.6*v,SN);
+    L.armF=tr(A*-13*v,A*17*v)+' '+rot(A*-1.6*v,SF);
+    L.body=tr(A*(-26*v+6*ww),A*11*v)+' '+rot(A*(-3.1*v+.8*ww),FEET);
+    L.head=rot(A*(-3.4*v+1.0*ww),NECK);
+    const d=t-.22;L.hd=rot(A*(d>0?4.5*Math.exp(-2*d)*Math.sin(2*Math.PI*1.7*d):0),HD);
+    tass.forEach(({i,p:pv,amp})=>{const dd=t-.22-(i%5)*.03;L['t'+i]=rot(A*(dd>0?amp*1.3*Math.exp(-1.7*dd)*Math.sin(2*Math.PI*1.4*dd):0),pv)});
+    lay.forEach((keys,e)=>e.setAttribute('transform',keys.map(x=>L[x]||'').join(' ')+' '+orig.get(e)));
+  }
+  let rafF=null,tF0=0,rafR=null;
+  const FEND=3.0;
+  function loopF(now){const t=(now-tF0)/1000*fopts.spd;if(t<FEND){renderF(t);rafF=requestAnimationFrame(loopF)}else{renderF(FEND);rafF=null}}
+  function restore(){cancelAnimationFrame(rafF);cancelAnimationFrame(rafR);const s0=performance.now();
+    const lp=now=>{const u=cl((now-s0)/900);renderF(FEND,1-eio(u));if(u<1)rafR=requestAnimationFrame(lp);else{rafR=null;render(END+1)}};rafR=requestAnimationFrame(lp)}
   let raf=null,t0=0;
   function loop(now){const t=(now-t0)/1000*opts.spd;if(t<END){render(t);raf=requestAnimationFrame(loop)}else{render(END+1);raf=null}}
   render(END+1);
@@ -1159,6 +1189,8 @@ function setupYu5(svg,opts){
     if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
     cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(loop);
   };
+  play.finale=function(){cancelAnimationFrame(raf);cancelAnimationFrame(rafF);cancelAnimationFrame(rafR);if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches){renderF(FEND);return}tF0=performance.now();rafF=requestAnimationFrame(loopF)};
+  play.restore=restore;play.reset=()=>{cancelAnimationFrame(raf);cancelAnimationFrame(rafF);cancelAnimationFrame(rafR);render(END+1)};play.fopts=fopts;play.seekF=t=>{cancelAnimationFrame(rafF);renderF(t)};play.FEND=FEND;
   play.seek=t=>{cancelAnimationFrame(raf);render(t)};play.END=END;play.opts=opts;
   return play;
 }
@@ -1219,6 +1251,31 @@ function setupXiang5(svg,opts){
     tass.forEach(({i,p:pv,amp})=>{L['t'+i]=rot(A*amp*e*sh(t,11+(i%4),i*.7),pv)});
     lay.forEach((keys,el)=>el.setAttribute('transform',keys.map(x=>L[x]||'').join(' ')+' '+orig.get(el)));
   }
+  /* ===== 終幕：絕望釋然、身體放鬆垮下（分段頓點；停在放鬆姿態，「終」出現時一起歸位） ===== */
+  const fopts={spd:1,amp:1};
+  const cl=a=>a<0?0:a>1?1:a;
+  const FEND=3.0;
+  const bk=x=>{x=cl(x);const c1=2.0,c3=c1+1,y=x-1;return 1+c3*y*y*y+c1*y*y};   // 帶回彈的快速一頓
+  const step=(t,t0,d)=>bk((t-t0)/d);
+  function renderF(t,S){
+    const A=fopts.amp*(S==null?1:S);
+    const inh=t<.6?eio(t/.6):1-Math.min(1,(t-.6)/.12);           // 深吸一口氣（身體微微撐起）
+    const rise=t<.6?inh:Math.max(0,inh);
+    const s=step(t,.62,.22);                                      // 下沉一次（帶一點回彈）
+    
+    const L={};
+    L.body=tr(0,A*(-11*rise+9*s))+' '+rot(A*1.0*s,BASE)+' translate(640 900) scale('+(1+A*.022*rise)+' '+(1+A*.03*rise)+') translate(-640 -900)';
+    L.head=rot(A*(-3.5*rise+4.8*s),NECK);
+    const q=t-.62;L.hd=rot(A*(q>0?3.6*Math.exp(-1.5*q)*Math.sin(2*Math.PI*1.3*q):0),[760,120]);
+    const aL=A*(-4*s+2.5*rise),aR=A*(-5*s+2*rise);L.armL=rot(aL,SL);L.hL=rot(aL,SL)+' '+rot(A*-3*s,HL);
+    L.armR=rot(aR,SR);L.hR=rot(aR,SR)+' '+rot(A*-2*s,HR);
+    tass.forEach(({i:ci,p:pv,amp})=>{const dd=t-.65-(ci%4)*.05;L['t'+ci]=rot(A*(dd>0?amp*1.4*Math.exp(-1.3*dd)*Math.sin(2*Math.PI*1.0*dd):0),pv)});
+    lay.forEach((keys,el)=>el.setAttribute('transform',keys.map(x=>L[x]||'').join(' ')+' '+orig.get(el)));
+  }
+  let rafF=null,tF0=0,rafR=null;
+  function loopF(now){const t=(now-tF0)/1000*fopts.spd;if(t<FEND){renderF(t);rafF=requestAnimationFrame(loopF)}else{renderF(FEND);rafF=null}}
+  function restore(){cancelAnimationFrame(rafF);cancelAnimationFrame(rafR);const s0=performance.now();
+    const lp=now=>{const u=cl((now-s0)/900);renderF(FEND,1-eio(u));if(u<1)rafR=requestAnimationFrame(lp);else{rafR=null;render(END+1)}};rafR=requestAnimationFrame(lp)}
   let raf=null,t0=0;
   function loop(now){const t=(now-t0)/1000*opts.spd;if(t<END){render(t);raf=requestAnimationFrame(loop)}else{render(END+1);raf=null}}
   render(END+1);
@@ -1226,6 +1283,8 @@ function setupXiang5(svg,opts){
     if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
     cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(loop);
   };
+  play.finale=function(){cancelAnimationFrame(raf);cancelAnimationFrame(rafF);cancelAnimationFrame(rafR);if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches){renderF(FEND);return}tF0=performance.now();rafF=requestAnimationFrame(loopF)};
+  play.restore=restore;play.reset=()=>{cancelAnimationFrame(raf);cancelAnimationFrame(rafF);cancelAnimationFrame(rafR);render(END+1)};play.fopts=fopts;play.seekF=t=>{cancelAnimationFrame(rafF);renderF(t)};play.FEND=FEND;
   play.seek=t=>{cancelAnimationFrame(raf);render(t)};play.END=END;play.opts=opts;
   return play;
 }
