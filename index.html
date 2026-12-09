@@ -524,15 +524,15 @@ svg[data-src*="第一幕_項羽"]{z-index:2}
 .pro .ps .pl.show{opacity:1;transform:none}
 .scene[data-scene="0"].p-on{cursor:pointer}
 /* 煙霧：更活潑的流動（比封面原版快、幅度大），每次點擊再「噗」地漲開一下 */
-@keyframes inkA2{0%{transform:translate3d(-12%,-8%,0) rotate(-6deg) scale(1.05)}50%{transform:translate3d(2%,10%,0) rotate(4deg) scale(1.3)}100%{transform:translate3d(12%,-4%,0) rotate(9deg) scale(1.12)}}
-@keyframes inkB2{0%{transform:translate3d(12%,8%,0) rotate(6deg) scale(1.3)}50%{transform:translate3d(-4%,-10%,0) rotate(-5deg) scale(1.08)}100%{transform:translate3d(-12%,6%,0) rotate(-9deg) scale(1.25)}}
-@keyframes inkC2{0%{transform:scale(-1,-1) translate3d(10%,-9%,0) rotate(8deg) scale(1.15)}50%{transform:scale(-1,-1) translate3d(-6%,8%,0) rotate(-4deg) scale(1.4)}100%{transform:scale(-1,-1) translate3d(-12%,-6%,0) rotate(-10deg) scale(1.2)}}
+@keyframes inkA2{0%{transform:translate3d(-6%,-4%,0) rotate(-3deg) scale(1.1)}50%{transform:translate3d(1%,5%,0) rotate(2deg) scale(1.2)}100%{transform:translate3d(6%,-2%,0) rotate(4deg) scale(1.13)}}
+@keyframes inkB2{0%{transform:translate3d(6%,4%,0) rotate(3deg) scale(1.2)}50%{transform:translate3d(-2%,-5%,0) rotate(-2deg) scale(1.1)}100%{transform:translate3d(-6%,3%,0) rotate(-4deg) scale(1.18)}}
+@keyframes inkC2{0%{transform:scale(-1,-1) translate3d(5%,-4%,0) rotate(4deg) scale(1.14)}50%{transform:scale(-1,-1) translate3d(-3%,4%,0) rotate(-2deg) scale(1.24)}100%{transform:scale(-1,-1) translate3d(-6%,-3%,0) rotate(-5deg) scale(1.16)}}
 @keyframes inkBreath{0%,100%{opacity:.72}50%{opacity:.95}}
-@keyframes inkPuff{0%{transform:scale(1)}35%{transform:scale(1.09)}100%{transform:scale(1)}}
-.scene[data-scene="0"].p-on .ink-red:not(.wisp){animation:inkA2 15s ease-in-out infinite alternate}
-.scene[data-scene="0"].p-on .ink-green{animation:inkB2 19s ease-in-out infinite alternate}
-.scene[data-scene="0"].p-on .ink-red.wisp{animation:inkC2 24s ease-in-out infinite alternate,inkBreath 7s ease-in-out infinite}
-.scene[data-scene="0"] .ink-bg.puff{animation:inkPuff 1.8s cubic-bezier(.2,.7,.2,1)}
+@keyframes inkPuff{0%{transform:scale(1)}40%{transform:scale(1.04)}100%{transform:scale(1)}}
+.scene[data-scene="0"].p-on .ink-red:not(.wisp){animation:inkA2 34s ease-in-out infinite alternate}
+.scene[data-scene="0"].p-on .ink-green{animation:inkB2 42s ease-in-out infinite alternate}
+.scene[data-scene="0"].p-on .ink-red.wisp{animation:inkC2 52s ease-in-out infinite alternate,inkBreath 11s ease-in-out infinite}
+.scene[data-scene="0"] .ink-bg.puff{animation:inkPuff 2.6s cubic-bezier(.2,.7,.2,1)}
 @media (prefers-reduced-motion:reduce){.scene[data-scene="0"].p-on .ink-layer,.scene[data-scene="0"] .ink-bg.puff{animation:none}.pro .ps .pl{transition:none}}
 
 </style>
@@ -578,8 +578,8 @@ function setP(n,l){pstep=n;pline=n>0?(l==null?pLines[n-1]:l):0;scenes[0].classLi
   proSl.forEach((s,k)=>{s.classList.toggle('on',k+1===n);s.classList.toggle('gone',k+1<n);s.querySelectorAll('.pl').forEach((e,j)=>e.classList.toggle('show',k+1<n||(k+1===n&&j<pline)))});
   const ib=document.querySelector('.scene[data-scene="0"] .ink-bg');if(ib){ib.classList.remove('puff');void ib.offsetWidth;if(n>0)ib.classList.add('puff')}
   update()}
-function pNext(){if(pline<pLines[pstep-1]){setP(pstep,pline+1);return true}if(pstep<5){setP(pstep+1,1);return true}return false}
-function pPrev(){if(pline>1){setP(pstep,pline-1);return true}if(pstep>1){setP(pstep-1);return true}if(pstep===1){setP(0);return true}return false}
+function pNext(){if(pstep<5){setP(pstep+1);return true}return false}
+function pPrev(){if(pstep>0){setP(pstep-1);return true}return false}
 let phase6=false,pending=false,transitioning=false; // 第五幕 → 第六幕 順接狀態
 const sc6=scenes[5];
 
@@ -597,7 +597,7 @@ function update(){
   document.getElementById('counter').textContent=index===0?(pstep?'幕前導讀':'序幕'):`第 0${act} 幕`;
   document.getElementById('progress').style.width=`${act/6*100}%`;
   let label=lite?'上滑前進　下滑返回':'滾輪向上前進　·　向下返回';
-  if(index===0&&pstep)label=(lite?'':'')+`幕前導讀 ${pstep} / 5　·　`+(lite?'上滑前進　下滑返回':'滾輪向上前進　·　向下返回');
+  if(index===0&&pstep)label=`幕前導讀 ${pstep} / 5　·　點擊畫面前往下一頁　·　`+(lite?'下滑返回':'向下滾動返回');
   if(r){const m=missing(index);label=m.length?`本幕角色已查看 ${seen[index].size} / ${r.length}　·　點擊角色查看台詞（尚未：${m.map(p=>NAME[p]).join('、')}）`:(lite?`本幕角色已全部查看　·　點擊右下角 →`:`本幕角色已全部查看　·　滾輪向上前進`)}
   if(index===LAST){
     if(!phase6)label=missing(index).length?label:'本幕角色已全部查看　·　即將進入第六幕…';
@@ -620,7 +620,7 @@ function go(dir){
   if(moving||transitioning||pending||cutState==='playing')return;
   if(dir>0&&blocked())return;
   if(index===0&&dir>0){if(pstep===0){moving=true;setP(1,1);setTimeout(()=>{moving=false},700);return}
-    const last=pstep===5&&pline>=pLines[4];if(!last){moving=true;pNext();setTimeout(()=>{moving=false},450);return}}
+    const last=pstep===5;if(!last){moving=true;pNext();setTimeout(()=>{moving=false},450);return}}
   if(index===0&&dir<0&&pstep>0){moving=true;pPrev();setTimeout(()=>{moving=false},450);return}
   const next=Math.max(0,Math.min(LAST,index+dir));if(next===index)return;
   const old=index;if(next===0)setP(5);scenes[old].classList.add('leaving');index=next;moving=true;render();
