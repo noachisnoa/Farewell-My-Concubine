@@ -535,6 +535,13 @@ svg[data-src*="第一幕_項羽"]{z-index:2}
 .scene[data-scene="0"] .ink-bg.puff{animation:inkPuff 2.6s cubic-bezier(.2,.7,.2,1)}
 @media (prefers-reduced-motion:reduce){.scene[data-scene="0"].p-on .ink-layer,.scene[data-scene="0"] .ink-bg.puff{animation:none}.pro .ps .pl{transition:none}}
 
+/* 更多資訊：只能上下捲動，文字自動換行、完整排在框線內 */
+.info-body{overflow:hidden!important}
+.info-pane{overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.info-pane,.info-pane *{max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+.info-pane img{max-width:100%}
+.info-card{touch-action:pan-y}
+
 </style>
 </head>
 <body>
@@ -1498,6 +1505,13 @@ function openInfo(i){setTab(i||0);info.classList.add('open');info.setAttribute('
 function closeInfo(){info.classList.remove('open');info.setAttribute('aria-hidden','true');infoOpen=false}
 document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();openInfo(+b.dataset.open)}));
 info.querySelectorAll('.info-tab').forEach(b=>b.addEventListener('click',()=>setTab(+b.dataset.tab)));
+/* 手機：左右滑動切換標題頁（上下滑動維持捲動內容） */
+(()=>{const card=info.querySelector('.info-card');let sx=0,sy=0,t0=0,on=false;
+const cur=()=>{const e=info.querySelector('.info-tab.on');return e?+e.dataset.tab:0};
+card.addEventListener('touchstart',e=>{if(e.touches.length!==1){on=false;return}on=true;sx=e.touches[0].clientX;sy=e.touches[0].clientY;t0=Date.now()},{passive:true});
+card.addEventListener('touchend',e=>{if(!on)return;on=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+  if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.4||Date.now()-t0>900)return;
+  const n=Math.max(0,Math.min(3,cur()+(dx<0?1:-1)));if(n!==cur()){setTab(n);const p=info.querySelectorAll('.info-pane')[n];if(p)p.scrollTop=0}},{passive:true});})();
 document.getElementById('infoX').addEventListener('click',closeInfo);
 info.addEventListener('click',e=>{if(e.target===info)closeInfo()});
 document.addEventListener('keydown',e=>{if(infoOpen&&e.key==='Escape'){closeInfo();e.stopImmediatePropagation()}else if(infoOpen)e.stopImmediatePropagation()},true);
