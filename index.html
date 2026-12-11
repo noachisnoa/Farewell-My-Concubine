@@ -583,6 +583,31 @@ svg[data-src*="第一幕_項羽"]{z-index:2}
 }
 .pro .ps.on .cc.img img{transform:none}
 
+/* 人物：完整不裁切、放大 */
+.pro .cc.img{height:calc(420*var(--u))}
+.pro .cc.img img{height:100%;object-fit:contain;object-position:50% 100%}
+.pro .cc.a1{left:calc(477*var(--u));top:calc(130*var(--u));width:calc(288*var(--u))}
+.pro .cc.a1 img{width:calc(240*var(--u));transform:translateX(calc(288*var(--u)))}
+.pro .cc.l1{left:calc(765*var(--u));top:calc(132*var(--u));height:calc(416*var(--u))}
+.pro .cc.n1{left:calc(785*var(--u));top:calc(130*var(--u))}
+.pro .cc.a2{left:calc(1162*var(--u));top:calc(560*var(--u));width:calc(377*var(--u))}
+.pro .cc.a2 img{width:calc(334*var(--u));transform:translateX(calc(-377*var(--u)))}
+.pro .cc.l2{left:calc(1160*var(--u));top:calc(562*var(--u));height:calc(416*var(--u))}
+.pro .cc.n2{top:calc(560*var(--u))}
+.pro .ps.on .cc.img img{transform:none}
+@media (orientation:portrait){
+  .pro .cc.img{height:calc(540*var(--p))}
+  .pro .cc.a1{left:calc(100*var(--p));top:calc(330*var(--p));width:calc(340*var(--p))}
+  .pro .cc.a1 img{width:calc(308*var(--p));transform:translateX(calc(340*var(--p)))}
+  .pro .cc.l1{left:calc(440*var(--p));top:calc(334*var(--p));height:calc(532*var(--p))}
+  .pro .cc.n1{left:calc(470*var(--p));top:calc(330*var(--p))}
+  .pro .cc.a2{left:calc(562*var(--p));top:calc(960*var(--p));width:calc(462*var(--p))}
+  .pro .cc.a2 img{width:calc(430*var(--p));transform:translateX(calc(-462*var(--p)))}
+  .pro .cc.l2{left:calc(560*var(--p));top:calc(964*var(--p));height:calc(532*var(--p))}
+  .pro .cc.n2{right:calc(1080*var(--p) - 535*var(--p));top:calc(960*var(--p))}
+  .pro .ps.on .cc.img img{transform:none}
+}
+
 </style>
 </head>
 <body>
