@@ -306,6 +306,9 @@ html,body,.viewport{background:#fff;color:#000;font-family:"Noto Serif TC","Song
 .lite .hot:not(.next)+.hot-outline{opacity:0;animation:none}
 .lite .hot.next+.hot-outline{animation:glowBlink 3.6s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.hot.next+.hot-outline{animation:none;opacity:1}}
+/* 已點過的角色：紅框一律收掉（含懸停、鍵盤焦點、觸控殘留的 hover） */
+.hot.done+.hot-outline,.hot.done:hover+.hot-outline,.hot.done:focus+.hot-outline,.hot.done:focus-visible+.hot-outline,.hot.done:active+.hot-outline{opacity:0!important;animation:none!important;filter:none!important}
+.hot.done,.hot.done:hover,.hot.done:focus-visible{background:transparent!important}
 html:not(.lite) .controls{display:none}
 
 /* 對話框外框：沿用舊版的細邊框＋外圈細線＋左上紅色短線（用 inset 陰影與 outline，不佔版面、不影響換行） */
@@ -799,8 +802,9 @@ function readRole(sceneEl,role){
   sceneEl.querySelectorAll(`.dialogue[data-role="${role}"]`).forEach(d=>d.classList.add('on'));
   sceneEl.querySelectorAll(`[data-role="${role}"].hot,[data-role="${role}"].hint`).forEach(e=>e.classList.add('done'));
   if(required[i]&&required[i].includes(role))seen[i].add(role);
-  stopVoice();playVoice(i+':'+role); // 第一次點：打斷環境音，播這句
-  update();
+  update(); // 先更新引導框（紅框），再處理聲音，避免音訊出錯時紅框退不掉
+  try{if(document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('hot'))document.activeElement.blur()}catch(e){}
+  try{stopVoice();playVoice(i+':'+role)}catch(e){} // 第一次點：打斷環境音，播這句
   if(i===LAST&&!missing(i).length)scheduleTo6();
 }
 document.querySelectorAll('.hot').forEach(b=>b.addEventListener('click',()=>{
