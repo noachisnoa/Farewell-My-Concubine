@@ -664,20 +664,26 @@ function unlockVoice(){ // 手機瀏覽器：第一次點擊時「解鎖」播�
     const p=voice.play();(p&&p.then?p:Promise.resolve()).then(()=>{voice.pause();voice.muted=false}).catch(()=>{voice.muted=false})}catch(e){voice.muted=false}
 }
 ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,unlockVoice,{once:true,passive:true,capture:true}));
-function stopVoice(){endTimers.forEach(clearTimeout);endTimers=[];try{voice.pause()}catch(e){}voiceBusy=false}
+let loopKey=null;
+function stopLoop(){if(loopKey){const a=charAnims[loopKey];if(a&&a.setEnd)a.setEnd(null);loopKey=null}}
+function loopChar(key){ // 台詞音檔還在播的時候，角色的動態播完就接著重播
+  stopLoop();const a=charAnims[key];if(!a||!a.setEnd)return;loopKey=key;
+  a.setEnd(()=>{if(loopKey===key&&voiceBusy&&!muted&&!document.hidden)a()});
+}
+function stopVoice(){stopLoop();endTimers.forEach(clearTimeout);endTimers=[];try{voice.pause()}catch(e){}voiceBusy=false}
 function playVoice(key){
   const f=VOICE[key];if(!f||muted)return false;
   try{voice.muted=false;voice.src='./audio/'+f+'.mp3';voice.currentTime=0;voiceBusy=true;
-    const p=voice.play();if(p&&p.catch)p.catch(()=>{voiceBusy=false})}catch(e){voiceBusy=false}
+    const p=voice.play();if(p&&p.catch)p.catch(()=>{voiceBusy=false});if(/^\d:(xiang|yu)$/.test(key))loopChar(key)}catch(e){voiceBusy=false}
   return true;
 }
 /* 幕前導讀背景音樂：進入導讀時開始，只播一次；離開序幕立即淡出，之後不再重播 */
-const bgm=new Audio('./audio/bgm-prologue.mp3');bgm.preload='none';bgm.loop=false;bgm.volume=.7;
+const bgm=new Audio('./audio/bgm-prologue.mp3');bgm.preload='none';bgm.loop=false;bgm.volume=1;
 let bgmStarted=false,bgmDone=false,bgmFade=0;
 bgm.addEventListener('ended',()=>{bgmDone=true});
 function startBgm(){
   if(muted||bgmDone||bgmStarted)return;
-  try{clearInterval(bgmFade);bgm.volume=.7;const p=bgm.play();
+  try{clearInterval(bgmFade);bgm.volume=1;const p=bgm.play();
     if(p&&p.then)p.then(()=>{bgmStarted=true}).catch(()=>{}); // 被瀏覽器擋下：等下一次點擊再試
     else bgmStarted=true}catch(e){}
 }
@@ -878,13 +884,15 @@ function setupXiang1(svg){
     headA.setAttribute('transform',ht);headB.setAttribute('transform',ht);
     sashW.setAttribute('transform',`rotate(${f(-2.6*sll+1.1*Math.sin(2*Math.PI*(t-.3)/CYC)*(t>.3&&run?1:0))} ${SASH[0]} ${SASH[1]})`);
   }
-  let raf=null,t0=0;
-  function loop(now){const t=(now-t0)/1000;if(t<TOTAL){render(t);raf=requestAnimationFrame(loop)}else{render(TOTAL+1);raf=null}}
+  let raf=null,t0=0,onend=null;
+  function loop(now){const t=(now-t0)/1000;if(t<TOTAL){render(t);raf=requestAnimationFrame(loop)}else{render(TOTAL+1);raf=null;if(onend)onend()}}
   render(TOTAL+1);
-  return function play(){
+  const play=function(){
     if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
     cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(loop);
   };
+  play.setEnd=f=>{onend=f};
+  return play;
 }
 const charAnims={};
 {const sv=document.querySelector('svg[data-src*="第一幕_項羽"]');if(sv)charAnims['1:xiang']=setupXiang1(sv);}
@@ -936,14 +944,14 @@ function setupYu1(svg,opts){
       w.setAttribute('transform',`rotate(${f(a)} ${f(w._p[0])} ${f(w._p[1])})`);
     });
   }
-  let raf=null,t0=0;
-  function loop(now){const t=(now-t0)/1000*(opts.spd||1);if(t<END){render(t);raf=requestAnimationFrame(loop)}else{render(END+1);raf=null}}
+  let raf=null,t0=0,onend=null;
+  function loop(now){const t=(now-t0)/1000*(opts.spd||1);if(t<END){render(t);raf=requestAnimationFrame(loop)}else{render(END+1);raf=null;if(onend)onend()}}
   render(END+1);
   const play=function(){
     if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
     cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(loop);
   };
-  play.seek=t=>{cancelAnimationFrame(raf);render(t)};play.END=END;play.opts=opts;
+  play.setEnd=f=>{onend=f};play.seek=t=>{cancelAnimationFrame(raf);render(t)};play.END=END;play.opts=opts;
   return play;
 }
 
@@ -1010,14 +1018,14 @@ function setupBing2(svg,opts){
     L.Dlan=rot(A*-9*d1,[1830,572]);L.Dpole=rot(A*1.2*d1,[1990,470]);
     lay.forEach((keys,el)=>el.setAttribute('transform',keys.map(k=>L[k]||'').join(' ')+' '+(orig.get(el)||'')));
   }
-  let raf=null,t0=0;
-  function loop(now){const t=(now-t0)/1000*opts.spd;if(t<END){render(t);raf=requestAnimationFrame(loop)}else{render(END+1);raf=null}}
+  let raf=null,t0=0,onend=null;
+  function loop(now){const t=(now-t0)/1000*opts.spd;if(t<END){render(t);raf=requestAnimationFrame(loop)}else{render(END+1);raf=null;if(onend)onend()}}
   render(END+1);
   const play=function(){
     if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
     cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(loop);
   };
-  play.seek=t=>{cancelAnimationFrame(raf);render(t)};play.END=END;play.opts=opts;
+  play.setEnd=f=>{onend=f};play.seek=t=>{cancelAnimationFrame(raf);render(t)};play.END=END;play.opts=opts;
   return play;
 }
 
@@ -1074,14 +1082,14 @@ function setupYu2(svg,opts){
     });
     lay.forEach((keys,e)=>e.setAttribute('transform',keys.map(x=>L[x]||'').join(' ')+' '+orig.get(e)));
   }
-  let raf=null,t0=0;
-  function loop(now){const t=(now-t0)/1000*opts.spd;if(t<END){render(t);raf=requestAnimationFrame(loop)}else{render(END+1);raf=null}}
+  let raf=null,t0=0,onend=null;
+  function loop(now){const t=(now-t0)/1000*opts.spd;if(t<END){render(t);raf=requestAnimationFrame(loop)}else{render(END+1);raf=null;if(onend)onend()}}
   render(END+1);
   const play=function(){
     if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
     cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(loop);
   };
-  play.seek=t=>{cancelAnimationFrame(raf);render(t)};play.END=END;play.opts=opts;
+  play.setEnd=f=>{onend=f};play.seek=t=>{cancelAnimationFrame(raf);render(t)};play.END=END;play.opts=opts;
   return play;
 }
 
@@ -1152,14 +1160,14 @@ function setupXiang3(svg,opts){
     });
     lay.forEach((keys,e)=>e.setAttribute('transform',keys.map(x=>L[x]||'').join(' ')+' '+orig.get(e)));
   }
-  let raf=null,t0=0;
-  function loop(now){const t=(now-t0)/1000*opts.spd;if(t<END){render(t);raf=requestAnimationFrame(loop)}else{render(END+1);raf=null}}
+  let raf=null,t0=0,onend=null;
+  function loop(now){const t=(now-t0)/1000*opts.spd;if(t<END){render(t);raf=requestAnimationFrame(loop)}else{render(END+1);raf=null;if(onend)onend()}}
   render(END+1);
   const play=function(){
     if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
     cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(loop);
   };
-  play.seek=t=>{cancelAnimationFrame(raf);render(t)};play.END=END;play.opts=opts;
+  play.setEnd=f=>{onend=f};play.seek=t=>{cancelAnimationFrame(raf);render(t)};play.END=END;play.opts=opts;
   return play;
 }
 
@@ -1249,14 +1257,14 @@ function setupXiang4(svg,opts){
     });
     lay.forEach((keys,e)=>e.setAttribute('transform',keys.map(x=>L[x]||'').join(' ')+' '+orig.get(e)));
   }
-  let raf=null,t0=0;
-  function loop(now){const t=(now-t0)/1000*opts.spd;if(t<END){render(t);raf=requestAnimationFrame(loop)}else{render(END+1);raf=null}}
+  let raf=null,t0=0,onend=null;
+  function loop(now){const t=(now-t0)/1000*opts.spd;if(t<END){render(t);raf=requestAnimationFrame(loop)}else{render(END+1);raf=null;if(onend)onend()}}
   render(END+1);
   const play=function(){
     if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
     cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(loop);
   };
-  play.seek=t=>{cancelAnimationFrame(raf);render(t)};play.END=END;play.opts=opts;
+  play.setEnd=f=>{onend=f};play.seek=t=>{cancelAnimationFrame(raf);render(t)};play.END=END;play.opts=opts;
   return play;
 }
 
@@ -1327,14 +1335,14 @@ function setupYu4(svg,opts){
     });
     lay.forEach((keys,e)=>e.setAttribute('transform',keys.map(x=>L[x]||'').join(' ')+' '+orig.get(e)));
   }
-  let raf=null,t0=0;
-  function loop(now){const t=(now-t0)/1000*opts.spd;if(t<END){render(t);raf=requestAnimationFrame(loop)}else{render(END+1);raf=null}}
+  let raf=null,t0=0,onend=null;
+  function loop(now){const t=(now-t0)/1000*opts.spd;if(t<END){render(t);raf=requestAnimationFrame(loop)}else{render(END+1);raf=null;if(onend)onend()}}
   render(END+1);
   const play=function(){
     if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
     cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(loop);
   };
-  play.seek=t=>{cancelAnimationFrame(raf);render(t)};play.END=END;play.opts=opts;
+  play.setEnd=f=>{onend=f};play.seek=t=>{cancelAnimationFrame(raf);render(t)};play.END=END;play.opts=opts;
   return play;
 }
 
@@ -1437,8 +1445,8 @@ function setupYu5(svg,opts){
   function loopF(now){const t=(now-tF0)/1000*fopts.spd;if(t<FEND){renderF(t);rafF=requestAnimationFrame(loopF)}else{renderF(FEND);rafF=null}}
   function restore(){cancelAnimationFrame(rafF);cancelAnimationFrame(rafR);const s0=performance.now();
     const lp=now=>{const u=cl((now-s0)/900);renderF(FEND,1-eio(u));if(u<1)rafR=requestAnimationFrame(lp);else{rafR=null;render(END+1)}};rafR=requestAnimationFrame(lp)}
-  let raf=null,t0=0;
-  function loop(now){const t=(now-t0)/1000*opts.spd;if(t<END){render(t);raf=requestAnimationFrame(loop)}else{render(END+1);raf=null}}
+  let raf=null,t0=0,onend=null;
+  function loop(now){const t=(now-t0)/1000*opts.spd;if(t<END){render(t);raf=requestAnimationFrame(loop)}else{render(END+1);raf=null;if(onend)onend()}}
   render(END+1);
   const play=function(){
     if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
@@ -1446,7 +1454,7 @@ function setupYu5(svg,opts){
   };
   play.finale=function(){cancelAnimationFrame(raf);cancelAnimationFrame(rafF);cancelAnimationFrame(rafR);if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches){renderF(FEND);return}tF0=performance.now();rafF=requestAnimationFrame(loopF)};
   play.restore=restore;play.reset=()=>{cancelAnimationFrame(raf);cancelAnimationFrame(rafF);cancelAnimationFrame(rafR);render(END+1)};play.fopts=fopts;play.seekF=t=>{cancelAnimationFrame(rafF);renderF(t)};play.FEND=FEND;
-  play.seek=t=>{cancelAnimationFrame(raf);render(t)};play.END=END;play.opts=opts;
+  play.setEnd=f=>{onend=f};play.seek=t=>{cancelAnimationFrame(raf);render(t)};play.END=END;play.opts=opts;
   return play;
 }
 
@@ -1531,8 +1539,8 @@ function setupXiang5(svg,opts){
   function loopF(now){const t=(now-tF0)/1000*fopts.spd;if(t<FEND){renderF(t);rafF=requestAnimationFrame(loopF)}else{renderF(FEND);rafF=null}}
   function restore(){cancelAnimationFrame(rafF);cancelAnimationFrame(rafR);const s0=performance.now();
     const lp=now=>{const u=cl((now-s0)/900);renderF(FEND,1-eio(u));if(u<1)rafR=requestAnimationFrame(lp);else{rafR=null;render(END+1)}};rafR=requestAnimationFrame(lp)}
-  let raf=null,t0=0;
-  function loop(now){const t=(now-t0)/1000*opts.spd;if(t<END){render(t);raf=requestAnimationFrame(loop)}else{render(END+1);raf=null}}
+  let raf=null,t0=0,onend=null;
+  function loop(now){const t=(now-t0)/1000*opts.spd;if(t<END){render(t);raf=requestAnimationFrame(loop)}else{render(END+1);raf=null;if(onend)onend()}}
   render(END+1);
   const play=function(){
     if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
@@ -1540,7 +1548,7 @@ function setupXiang5(svg,opts){
   };
   play.finale=function(){cancelAnimationFrame(raf);cancelAnimationFrame(rafF);cancelAnimationFrame(rafR);if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches){renderF(FEND);return}tF0=performance.now();rafF=requestAnimationFrame(loopF)};
   play.restore=restore;play.reset=()=>{cancelAnimationFrame(raf);cancelAnimationFrame(rafF);cancelAnimationFrame(rafR);render(END+1)};play.fopts=fopts;play.seekF=t=>{cancelAnimationFrame(rafF);renderF(t)};play.FEND=FEND;
-  play.seek=t=>{cancelAnimationFrame(raf);render(t)};play.END=END;play.opts=opts;
+  play.setEnd=f=>{onend=f};play.seek=t=>{cancelAnimationFrame(raf);render(t)};play.END=END;play.opts=opts;
   return play;
 }
 
@@ -1608,14 +1616,14 @@ function setupYu3(svg,opts){
     });
     lay.forEach((keys,e)=>e.setAttribute('transform',keys.map(x=>L[x]||'').join(' ')+' '+orig.get(e)));
   }
-  let raf=null,t0=0;
-  function loop(now){const t=(now-t0)/1000*opts.spd;if(t<END){render(t);raf=requestAnimationFrame(loop)}else{render(END+1);raf=null}}
+  let raf=null,t0=0,onend=null;
+  function loop(now){const t=(now-t0)/1000*opts.spd;if(t<END){render(t);raf=requestAnimationFrame(loop)}else{render(END+1);raf=null;if(onend)onend()}}
   render(END+1);
   const play=function(){
     if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
     cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(loop);
   };
-  play.seek=t=>{cancelAnimationFrame(raf);render(t)};play.END=END;play.opts=opts;
+  play.setEnd=f=>{onend=f};play.seek=t=>{cancelAnimationFrame(raf);render(t)};play.END=END;play.opts=opts;
   return play;
 }
 
