@@ -671,8 +671,25 @@ function playVoice(key){
     const p=voice.play();if(p&&p.catch)p.catch(()=>{voiceBusy=false})}catch(e){voiceBusy=false}
   return true;
 }
+/* 幕前導讀背景音樂：進入導讀時開始，只播一次；離開序幕立即淡出，之後不再重播 */
+const bgm=new Audio('./audio/bgm-prologue.mp3');bgm.preload='none';bgm.loop=false;bgm.volume=.7;
+let bgmStarted=false,bgmDone=false,bgmFade=0;
+bgm.addEventListener('ended',()=>{bgmDone=true});
+function startBgm(){
+  if(muted||bgmDone||bgmStarted)return;
+  try{clearInterval(bgmFade);bgm.volume=.7;const p=bgm.play();
+    if(p&&p.then)p.then(()=>{bgmStarted=true}).catch(()=>{}); // 被瀏覽器擋下：等下一次點擊再試
+    else bgmStarted=true}catch(e){}
+}
+function fadeBgm(){
+  bgmDone=true;if(!bgmStarted&&bgm.paused)return;
+  clearInterval(bgmFade);const v0=bgm.volume,t0=performance.now(),D=700;
+  bgmFade=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/D);bgm.volume=Math.max(0,v0*(1-k));
+    if(k>=1){clearInterval(bgmFade);try{bgm.pause()}catch(e){}}},40);
+}
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{if(index===0&&pstep>=1)startBgm()},{passive:true,capture:true}));
 function setMuted(m){muted=m;try{localStorage.setItem('bwbj-mute',m?'1':'0')}catch(e){}
-  if(m)stopVoice();
+  if(m){stopVoice();try{bgm.pause()}catch(e){}}else if(bgmStarted&&!bgmDone&&index===0){try{bgm.play()}catch(e){}}
   const b=document.getElementById('muteBtn');if(b){b.classList.toggle('off',m);b.setAttribute('aria-pressed',m?'true':'false');b.setAttribute('aria-label',m?'開啟台詞音效':'關閉台詞音效');b.title=m?'開啟台詞音效':'關閉台詞音效'}}
 setMuted(muted);document.getElementById('muteBtn').addEventListener('click',()=>setMuted(!muted));
 
@@ -682,7 +699,7 @@ const seen={};Object.keys(required).forEach(k=>seen[k]=new Set());
 let index=0,moving=false,lastWheel=0,timer=0,middle=null,cutState='idle'; // idle → playing → done
 let pstep=0,pline=0;const proSl=[...document.querySelectorAll('.pro .ps')];
 const pLines=proSl.map(s=>s.querySelectorAll('.pl').length||1);
-function setP(n,l){pstep=n;pline=n>0?(l==null?pLines[n-1]:l):0;scenes[0].classList.toggle('p-on',n>0);
+function setP(n,l){pstep=n;if(n>0)startBgm();pline=n>0?(l==null?pLines[n-1]:l):0;scenes[0].classList.toggle('p-on',n>0);
   proSl.forEach((s,k)=>{s.classList.toggle('on',k+1===n);s.classList.toggle('gone',k+1<n);s.querySelectorAll('.pl').forEach((e,j)=>e.classList.toggle('show',k+1<n||(k+1===n&&j<pline)))});
   const ib=document.querySelector('.scene[data-scene="0"] .ink-bg');if(ib){ib.classList.remove('puff');void ib.offsetWidth;if(n>0)ib.classList.add('puff')}
   update()}
@@ -732,6 +749,7 @@ function go(dir){
   if(index===0&&dir<0&&pstep>0){moving=true;pPrev();setTimeout(()=>{moving=false},450);return}
   const next=Math.max(0,Math.min(LAST,index+dir));if(next===index)return;
   const old=index;if(next===0)setP(5);scenes[old].classList.add('leaving');index=next;moving=true;render();
+  if(old===0)fadeBgm();
   stopVoice();if(dir>0&&(next===2||next===3)){const at=next;setTimeout(()=>{if(index===at)playVoice('amb:'+at)},900)}
   setTimeout(()=>{moving=false;scenes[old].classList.remove('leaving')},1550);
   if(old===LAST&&dir<0)setTimeout(resetAct5,700); // 離開第五幕時還原，下次進來重新演出
