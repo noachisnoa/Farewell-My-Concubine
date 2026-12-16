@@ -682,10 +682,14 @@ const voice=new Audio();voice.preload='auto';
 let muted=false;try{muted=localStorage.getItem('bwbj-mute')==='1'}catch(e){}
 let voiceBusy=false,voiceUnlocked=false,endTimers=[];
 voice.addEventListener('ended',()=>{voiceBusy=false});voice.addEventListener('pause',()=>{voiceBusy=false});voice.addEventListener('error',()=>{voiceBusy=false});
-function unlockVoice(){ // 手機瀏覽器：第一次點擊時「解鎖」播放權限，之後的自動播放（第二、三幕環境音）才不會被擋
+let unlockP=null,vSeq=0;
+function unlockVoice(){ // 手機瀏覽器：第一次點擊時「解鎖」播放權限（只播一段無聲音檔，不再用 pause，避免誤停到緊接著要播的台詞）
   if(voiceUnlocked)return;voiceUnlocked=true;
-  try{voice.muted=true;voice.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
-    const p=voice.play();(p&&p.then?p:Promise.resolve()).then(()=>{voice.pause();voice.muted=false}).catch(()=>{voice.muted=false})}catch(e){voice.muted=false}
+  unlockP=new Promise(res=>{
+    const done=()=>{voice.muted=false;unlockP=null;res()};
+    try{voice.muted=true;voice.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+      const p=voice.play();(p&&p.then?p:Promise.resolve()).then(done,done);setTimeout(done,600)}catch(e){done()}
+  });
 }
 ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,unlockVoice,{once:true,passive:true,capture:true}));
 let loopKey=null;
@@ -694,11 +698,15 @@ function loopChar(key){ // 台詞音檔還在播的時候，角色的動態播�
   stopLoop();const a=charAnims[key];if(!a||!a.setEnd)return;loopKey=key;
   a.setEnd(()=>{if(loopKey===key&&voiceBusy&&!muted&&!document.hidden)a()});
 }
-function stopVoice(){stopLoop();endTimers.forEach(clearTimeout);endTimers=[];try{voice.pause()}catch(e){}voiceBusy=false}
+function stopVoice(){vSeq++;stopLoop();endTimers.forEach(clearTimeout);endTimers=[];try{voice.pause()}catch(e){}voiceBusy=false}
 function playVoice(key){
   const f=VOICE[key];if(!f||muted)return false;
-  try{voice.muted=false;voice.src='./audio/'+f+'.mp3';voice.currentTime=0;voiceBusy=true;
-    const p=voice.play();if(p&&p.catch)p.catch(()=>{voiceBusy=false});if(/^\d:(xiang|yu)$/.test(key))loopChar(key)}catch(e){voiceBusy=false}
+  const seq=++vSeq;
+  const go=()=>{if(seq!==vSeq||muted)return; // 等待期間被換幕／停止／靜音就作廢
+    try{voice.muted=false;voice.src='./audio/'+f+'.mp3';voice.currentTime=0;voiceBusy=true;
+      const p=voice.play();if(p&&p.catch)p.catch(()=>{if(seq===vSeq){voiceBusy=false;setTimeout(()=>{if(seq===vSeq&&!muted){try{voice.play().then(()=>{voiceBusy=true}).catch(()=>{})}catch(e){}}},250)}});
+      if(/^\d:(xiang|yu)$/.test(key))loopChar(key)}catch(e){voiceBusy=false}};
+  if(unlockP){voiceBusy=true;unlockP.then(go)}else go();
   return true;
 }
 /* 幕前導讀背景音樂：進入導讀時開始，只播一次；離開序幕立即淡出，之後不再重播 */
