@@ -645,6 +645,12 @@ svg[data-src*="第一幕_項羽"]{z-index:2}
 }
 .mem .mlink{white-space:nowrap;flex:none}
 .mem .mh{flex-wrap:nowrap}
+/* 序幕封面：橫式時標準字區塊對齊「序幕」左緣、放大 */
+@media (orientation:landscape){
+  .scene[data-scene="0"] .opening-copy{left:5.7%!important;bottom:12.5%!important;width:37%!important}
+  .scene[data-scene="0"] .opening-copy .wordmark{margin-bottom:2.2%}
+  .scene[data-scene="0"] .opening-copy p{font-size:calc(min(100vw,177.7778vh)*.0138)!important;letter-spacing:.11em}
+}
 
 </style>
 </head>
