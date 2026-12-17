@@ -768,7 +768,11 @@ function setP(n,l){pstep=n;if(n>0)startBgm();pline=n>0?(l==null?pLines[n-1]:l):0
 /* 導讀停留太久：底下浮現小紅字提示（觸控／滑鼠文字不同） */
 var idleT=null;
 function idleReset(){const el=document.getElementById('proIdle');if(!el)return;el.classList.remove('show');clearTimeout(idleT);
-  if(index===0&&pstep>=1){idleT=setTimeout(()=>{if(index===0&&pstep>=1&&!document.hidden&&!(typeof infoOpen!=='undefined'&&infoOpen)){el.textContent=lite?'滑動或點擊繼續':'滾動滾輪或點擊畫面繼續';el.classList.add('show')}},7000)}}
+  if(index===0&&pstep>=1){idleT=setTimeout(()=>{if(index===0&&pstep>=1&&!document.hidden&&!(typeof infoOpen!=='undefined'&&infoOpen)){el.textContent=lite?'滑動或點擊繼續':'滾動滾輪或點擊畫面繼續';
+    try{const pro=el.parentElement.getBoundingClientRect(),sl=proSl[pstep-1];let bt=0;
+      sl.querySelectorAll('.pl,p,.cc').forEach(n=>{const r=n.getBoundingClientRect();if(r.height>0&&r.width>0&&getComputedStyle(n).visibility!=='hidden')bt=Math.max(bt,r.bottom)});
+      if(bt){const k=pro.height/(index===0?pro.height:1);el.style.bottom='auto';el.style.top=Math.min(bt-pro.top+pro.height*.045,pro.height-pro.height*.08)+'px'}}catch(e){}
+    el.classList.add('show')}},7000)}}
 ['pointerdown','wheel','keydown','touchstart','touchmove'].forEach(ev=>addEventListener(ev,()=>{if(index===0&&pstep>=1)idleReset()},{passive:true,capture:true}));
 function pNext(){if(pstep<5){setP(pstep+1);return true}return false}
 function pPrev(){if(pstep>0){setP(pstep-1);return true}return false}
